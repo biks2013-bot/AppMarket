@@ -1,3 +1,51 @@
+<requirements-branch>
+## ⚠️ You are on the `requirements` branch
+
+This worktree (`AppMarket-requirements/`) is checked out on the **`requirements` branch** — a long-lived parallel branch dedicated to **continuous requirements development**. It is NOT the implementation branch. Any code, architecture, or infrastructure work belongs on `main` — not here.
+
+### Why this branch exists
+Business requirements development is treated as a **first-class, continuous workstream** that runs in parallel to implementation. This branch is the sandbox where requirements are iterated, refined, explored, and challenged — without polluting `main` with half-formed thinking. When a version of the requirements is ready to be adopted, the user explicitly requests a merge to `main`.
+
+### Folder layout (specific to this branch)
+
+```
+AppMarket-requirements/
+├── inputs/      ← raw input material: emails, transcripts, investigations,
+│                  brainstorm dumps, stakeholder feedback. Append-only.
+├── current/     ← the single consolidated requirements document.
+│                  One file: requirements.md (+ requirements.html mirror).
+│                  Rewritten on each consolidation, not appended.
+└── items/       ← one file per atomic requirement: REQ-NNN-<topic>-<slug>.md
+                   Numbered sequentially, classified by topic, never deleted
+                   once a number is assigned.
+```
+
+Each folder has its own `README.md` describing its detailed rules — **read those before working in the folder.**
+
+### Workflow
+1. **New input arrives** (email, meeting, research result) → captured as a file in `inputs/`.
+2. **Distinct requirements are identified** from inputs → each becomes a new `REQ-NNN-<topic>-<slug>.md` in `items/` at status `draft`.
+3. **Items mature** through status transitions: `draft → proposed → accepted` (or `deferred`/`rejected`/`superseded`).
+4. **Periodically** the accepted items are consolidated into `current/requirements.md` (and its HTML mirror).
+5. **Adoption to `main`** happens only when the user explicitly requests it — usually via a merge commit that records the adopted version.
+
+### Naming convention for individual requirements
+`REQ-NNN-<topic>-<short-slug>.md` — see `items/README.md` for the topic taxonomy and full conventions. The number is **sequential, never reused**.
+
+### What does NOT belong on this branch
+- Source code, build artifacts, package manifests (`package.json`, etc.).
+- Architecture decisions records (ADRs) and design documents — those live on `main` under `docs/design/`.
+- Implementation plans (`plan-xxx-*.md`) — also on `main`.
+- The `Issues - Pending Items.md` — on `main`.
+
+If a session is about to write code or implementation-flavored docs, it is on the wrong branch. Switch to the `main` worktree at `/Users/giorgosmarinos/aiwork/coding-platform/AppMarket/`.
+
+### Sync with `main`
+- The `<project-purpose>` and `<structure-and-conventions>` blocks below are kept in sync with `main` so the project's identity travels with both branches.
+- This `<requirements-branch>` block is **specific to this branch** and should not be merged into `main` — drop it during a requirements-to-main merge, or treat it as a known conflict to resolve in favor of `main`.
+
+</requirements-branch>
+
 <project-purpose>
 ## Project Purpose — Ambition & Intention
 
