@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Investigation: Internal Application Marketplace — Approach & Landscape</title>
+<style>
+  :root {
+    --fg: #1f2328;
+    --muted: #59636e;
+    --bg: #ffffff;
+    --accent: #0969da;
+    --border: #d1d9e0;
+    --code-bg: #f6f8fa;
+    --table-stripe: #f6f8fa;
+    --callout-bg: #fff8c5;
+    --callout-border: #d4a72c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fg: #e6edf3;
+      --muted: #9198a1;
+      --bg: #0d1117;
+      --accent: #4493f8;
+      --border: #30363d;
+      --code-bg: #151b23;
+      --table-stripe: #151b23;
+      --callout-bg: #2d2305;
+      --callout-border: #d4a72c;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.6;
+    color: var(--fg);
+    background: var(--bg);
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+    font-size: 16px;
+  }
+  h1, h2, h3, h4 { line-height: 1.25; margin-top: 2rem; margin-bottom: 0.75rem; font-weight: 600; }
+  h1 { font-size: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+  h2 { font-size: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+  h3 { font-size: 1.2rem; }
+  h4 { font-size: 1.05rem; color: var(--muted); }
+  p { margin: 0.75rem 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.875em;
+    background: var(--code-bg);
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+  }
+  pre { background: var(--code-bg); padding: 1rem; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; padding: 0; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1rem 0;
+    font-size: 0.92rem;
+    display: block;
+    overflow-x: auto;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: var(--code-bg); font-weight: 600; }
+  tr:nth-child(even) td { background: var(--table-stripe); }
+  blockquote {
+    border-left: 4px solid var(--border);
+    padding: 0.25rem 1rem;
+    color: var(--muted);
+    margin: 1rem 0;
+  }
+  ul, ol { padding-left: 1.75rem; }
+  li { margin: 0.25rem 0; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+  .callout {
+    background: var(--callout-bg);
+    border-left: 4px solid var(--callout-border);
+    padding: 0.75rem 1rem;
+    margin: 1.5rem 0;
+    border-radius: 4px;
+    font-size: 0.92rem;
+  }
+  .callout strong { display: block; margin-bottom: 0.25rem; }
+  .meta {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 0.5rem;
+  }
+  .toc {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem 1.5rem;
+    margin: 1.5rem 0;
+  }
+  .toc h3 { margin-top: 0; }
+  .toc ol { margin: 0; }
+  .badge {
+    display: inline-block;
+    padding: 0.1em 0.5em;
+    border-radius: 10px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    font-size: 0.8em;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<div class="callout">
+  <strong>📌 Sync Notice</strong>
+  This HTML document is a mirror of <code>investigation-application-marketplace-approach.md</code>.
+  Whenever the Markdown source is modified, this HTML file must be regenerated to stay in sync.
+</div>
+
+<h1>Investigation: Internal Application Marketplace — Approach &amp; Landscape</h1>
+
+<div class="toc">
+  <h3>Table of Contents</h3>
+  <ol>
+    <li><a href="#executive-summary">Executive Summary</a></li>
+    <li><a href="#use-case-framing">Use-Case Framing</a></li>
+    <li><a href="#landscape-survey">Landscape Survey</a></li>
+    <li><a href="#comparison-matrix">Comparison Matrix</a></li>
+    <li><a href="#finalists-deep-dive">Finalists Deep-Dive</a></li>
+    <li><a href="#recommendation">Recommendation</a></li>
+    <li><a href="#phased-rollout">Phased Rollout Sketch</a></li>
+    <li><a href="#open-questions">Open Questions / Decisions Required</a></li>
+    <li><a href="#technical-research">Technical Research Guidance</a></li>
+    <li><a href="#references">References</a></li>
+    <li><a href="#original-request">Original Request</a></li>
+  </ol>
+</div>
+
+<h2 id="executive-summary">1. Executive Summary</h2>
+
+<p>The team needs an <strong>internal Application Marketplace</strong> that <em>advertises and helps colleagues discover</em> a heterogeneous portfolio of artifacts — runnable apps, CLI tools, libraries, reference architectures, design documents, prompts, AI agents, etc. The dominant tone is <strong>product catalog / showcase</strong>, not package registry, and not service-ops portal.</p>
+
+<p>We surveyed seven solution archetypes against ten weighted criteria. The two categories that genuinely fit a <em>showcase</em> use case for <em>heterogeneous, partly non-code</em> artifacts are:</p>
+
+<ol>
+  <li><strong>A custom Next.js + Headless-CMS build (Payload CMS)</strong> — full-stack TypeScript, native to the team's tooling, can model any artifact type, hosts naturally on Azure with Entra ID SSO, and gives you the polished marketing-style item pages that IDPs sacrifice for ops density.</li>
+  <li><strong>A static showcase site driven by Markdown front-matter (Astro Starlight or Docusaurus)</strong> — extremely cheap to bootstrap, content lives in Git next to the artifacts themselves, but plateaus quickly on submission workflow, ratings, and analytics.</li>
+</ol>
+
+<p><strong>Primary recommendation: a Next.js + Payload CMS application</strong>, deployed to Azure Web Apps, authenticated through Entra ID, with Meilisearch for faceted search and Azure Blob for media. <strong>Runner-up: Astro Starlight + Git-based submissions</strong> as a credible Phase-1-only path for teams that want to defer all backend work.</p>
+
+<p>We explicitly recommend <strong>against</strong> adopting Backstage / Port / Cortex / OpsLevel for this purpose — they are excellent IDPs but they optimize for service health and ownership, not for the marketing-grade "look at what we built" portal the request describes, and they impose a service-shaped data model that fights non-code artifacts.</p>
+
+<hr>
+
+<h2 id="use-case-framing">2. Use-Case Framing — What "Marketplace" Means Here</h2>
+
+<p>The word <em>marketplace</em> is overloaded. Three distinct flavors exist, and conflating them is the most common reason internal portals fail:</p>
+
+<table>
+<thead><tr><th>Flavor</th><th>Core verb</th><th>Examples</th><th>What it optimizes</th></tr></thead>
+<tbody>
+<tr><td><strong>Package registry</strong></td><td><em>Install</em></td><td>npm, Artifactory, GitHub Packages</td><td>Distribution, versioning, dependency resolution</td></tr>
+<tr><td><strong>Internal Developer Portal (IDP) / Service catalog</strong></td><td><em>Operate</em></td><td>Backstage, Port, Cortex, OpsLevel</td><td>Ownership, on-call, scorecards, golden paths</td></tr>
+<tr><td><strong>Product showcase / catalog</strong></td><td><em>Discover &amp; evaluate</em></td><td>VS Code Marketplace, JetBrains Plugin Repo, Obsidian Plugins, app stores</td><td>Browsing, evaluation, marketing, lifecycle status</td></tr>
+</tbody>
+</table>
+
+<p>The requested system is a <strong>showcase</strong>: the audience (other dev teams, architects, PMs, executives) needs to <em>find</em> and <em>understand</em>, not to <em>install programmatically</em> or <em>page the on-call engineer</em>. That framing matters because:</p>
+
+<ul>
+  <li>IDPs assume every entity has an owner, runtime, repo, and SLA. A reference architecture PDF has none of those.</li>
+  <li>Package registries assume the artifact is downloadable, versioned, and dependency-resolvable. A design doc is none of those.</li>
+  <li>Showcases assume rich hero pages, screenshots/video, status badges, faceted browsing, and a curation workflow. Neither IDPs nor registries do this well out of the box.</li>
+</ul>
+
+<p>This investigation therefore weights <em>showcase-shaped</em> requirements above ops-shaped ones.</p>
+
+<hr>
+
+<h2 id="landscape-survey">3. Landscape Survey</h2>
+
+<h3>3.1 Internal Developer Portals (IDPs)</h3>
+
+<table>
+<thead><tr><th>Tool</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><strong>Backstage</strong> (CNCF, open source)</td><td>Self-hosted framework</td><td>Dominant OSS IDP, ~89% market share among IDP frameworks, used by 3,400+ orgs. Software Catalog, Software Templates, TechDocs, Search. Highly extensible plugin system.</td></tr>
+<tr><td><strong>Spotify Portal for Backstage</strong></td><td>Commercial managed Backstage</td><td>No-code plugin installer, premium plugins (Soundcheck, AI Knowledge Assistant). Sales-quoted pricing.</td></tr>
+<tr><td><strong>Port</strong></td><td>SaaS</td><td>~$30+/user/month. Less opinionated data model than Cortex. Implementation typically 3–6 months.</td></tr>
+<tr><td><strong>Cortex</strong></td><td>SaaS</td><td>$65–$69/user/month. Scorecards, Bronze/Silver/Gold maturity gamification. Semi-rigid data model.</td></tr>
+<tr><td><strong>OpsLevel</strong></td><td>SaaS</td><td>From $39/user/month. Heritage in service maturity. Check system gates CI/CD. Per-service pricing can balloon.</td></tr>
+<tr><td><strong>Roadie</strong></td><td>SaaS-managed Backstage</td><td>Hosted Backstage with curated plugin set. Cheaper than direct competitors at small scale.</td></tr>
+<tr><td><strong>Configure8</strong></td><td>SaaS</td><td>Smaller player, similar shape.</td></tr>
+</tbody>
+</table>
+
+<p><strong>Fit verdict.</strong> Strong for service ownership; <strong>weak for showcase</strong>. The Backstage <code>Component</code> / <code>API</code> / <code>Resource</code> / <code>System</code> / <code>Domain</code> kinds force you to either shoehorn a "design document" into a fake <code>Component</code> (with ugly empty tabs for CI, deployments, on-call, etc.) or extend the catalog with custom kinds — which according to Roadie (<a href="https://roadie.io/blog/kinds-and-types-in-backstage/">Roadie blog: Kinds and Types</a>) "can lead to its own set of problems" (duplicate types breaking search, cognitive load, governance overhead).</p>
+
+<p>Spotify's own VP of Engineering has publicly acknowledged that Backstage adoption stalls below 10% in many organizations because the catalog provides limited value to non-developer stakeholders (<a href="https://www.port.io/blog/roi-spotify-backstage-internal-developer-portal">Port: ROI of Backstage</a>) — exactly the executive / PM audience this request highlights.</p>
+
+<p>The Backstage <strong>build cost</strong> is also a serious factor: industry analysis estimates <strong>~$1.05M first-year investment and $950K/year ongoing</strong> for a 300-developer org running a self-hosted Backstage with 4 FTE engineers (<a href="https://roadie.io/backstage-spotify/">Roadie: Backstage Ultimate Guide</a>).</p>
+
+<h3>3.2 Package / Artifact Registries</h3>
+
+<table>
+<thead><tr><th>Tool</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><strong>JFrog Artifactory</strong></td><td>Universal binary repo; supports many package formats. Premium.</td></tr>
+<tr><td><strong>GitHub Packages</strong></td><td>Tight GitHub integration; limited to standard package types.</td></tr>
+<tr><td><strong>Sonatype Nexus</strong></td><td>Mature, free OSS edition.</td></tr>
+<tr><td><strong>Verdaccio</strong></td><td>Lightweight private npm registry.</td></tr>
+<tr><td><strong>Azure Artifacts</strong></td><td>Native Azure DevOps, integrates with Entra ID.</td></tr>
+</tbody>
+</table>
+
+<p><strong>Fit verdict.</strong> Solves <em>distribution</em>, <strong>not advertising</strong>. They have no concept of screenshots, descriptions for non-developer readers, status badges, or curation. They are complements to a marketplace, not substitutes — i.e., a marketplace entry might <em>link out</em> to Artifactory for the binary, but Artifactory cannot be the marketplace.</p>
+
+<h3>3.3 API Catalogs / Dev Portals</h3>
+
+<table>
+<thead><tr><th>Tool</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><strong>Postman Private Workspaces</strong></td><td>Strong API documentation and try-it-now playgrounds.</td></tr>
+<tr><td><strong>RapidAPI Hub</strong></td><td>Public API marketplace; private deployments exist.</td></tr>
+<tr><td><strong>Apigee Dev Portal</strong></td><td>GCP-aligned; heavy.</td></tr>
+<tr><td><strong>Kong Dev Portal</strong></td><td>Tied to Kong gateway.</td></tr>
+<tr><td><strong>Readme.com / Stoplight</strong></td><td>API docs + interactive consoles.</td></tr>
+</tbody>
+</table>
+
+<p><strong>Fit verdict.</strong> Excellent for the subset of artifacts that are APIs; <strong>useless</strong> for CLI tools, libraries, design docs, or architectures. A marketplace can <em>embed</em> a Stoplight or Readme page for API-typed entries, but cannot rest on one.</p>
+
+<h3>3.4 App Store / Marketplace SaaS / Templates</h3>
+
+<table>
+<thead><tr><th>Tool</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><strong>Sharetribe</strong></td><td>Source-available (Community Public License). Ruby on Rails + React. $79–$239/mo SaaS tier. Built for e-commerce P2P/B2C marketplaces with payments, listings, transactions, reviews.</td></tr>
+<tr><td><strong>CS-Cart Multi-Vendor</strong></td><td>Commercial PHP marketplace platform.</td></tr>
+<tr><td><strong>Yclas</strong></td><td>Classified-ads SaaS.</td></tr>
+<tr><td><strong>Magento / Mirakl</strong></td><td>Heavy commerce-grade.</td></tr>
+</tbody>
+</table>
+
+<p><strong>Fit verdict.</strong> These platforms are built for <strong>commercial transactions</strong> (cart, payments, escrow, taxes, vendor onboarding agreements). For an internal non-commercial showcase, ~80% of their surface area is dead weight, and the catalog/profile pages are not as flexible as a custom CMS. Sharetribe's self-hosted path also requires Ruby on Rails — incompatible with the team's TypeScript preference. (<a href="https://www.sharetribe.com/alternatives/">Sharetribe alternatives &amp; path comparison</a>)</p>
+
+<h3>3.5 Plugin / Extension Marketplaces (as design patterns)</h3>
+
+<table>
+<thead><tr><th>Marketplace</th><th>Patterns worth borrowing</th></tr></thead>
+<tbody>
+<tr><td><strong>VS Code Marketplace</strong></td><td>Permissive submission; rich hero pages with hero image, screenshots, embedded README, version history, install counts, ratings</td></tr>
+<tr><td><strong>JetBrains Plugin Repo</strong></td><td><strong>Curated, manually-reviewed model.</strong> Strict approval guidelines (naming, screenshot quality, logos, descriptions). Plugin signing. Release channels (stable/EAP/beta). Gradle-based CI/CD publish workflow. (<a href="https://plugins.jetbrains.com/docs/marketplace/jetbrains-marketplace-approval-guidelines.html">JetBrains Approval Guidelines</a>)</td></tr>
+<tr><td><strong>Obsidian Community Plugins</strong></td><td>Pure GitHub-PR-driven submission; community manifest in a Git repo</td></tr>
+<tr><td><strong>Home Assistant Add-ons</strong></td><td>YAML manifest + container; curated official vs. community channels</td></tr>
+<tr><td><strong>Chrome Web Store</strong></td><td>Heavy review, screenshots/promo images mandatory, category taxonomy</td></tr>
+</tbody>
+</table>
+
+<p><strong>Common patterns to adopt:</strong></p>
+<ol>
+  <li><strong>Manifest file</strong> in the artifact's own repo (<code>marketplace.yaml</code> or front-matter) describing the item — the artifact stays the source of truth, the marketplace pulls.</li>
+  <li><strong>Release channels</strong> (e.g., <code>experimental</code> / <code>beta</code> / <code>production</code> / <code>deprecated</code>) mapped to lifecycle status badges.</li>
+  <li><strong>Mandatory screenshots/hero image</strong> before approval — visual marketing matters.</li>
+  <li><strong>Light curation gate</strong> (PR review or admin approval) to keep quality up without blocking authors.</li>
+  <li><strong>Versioning displayed prominently</strong> with full changelog.</li>
+  <li><strong>Category taxonomy</strong> with required category + free-form tags.</li>
+</ol>
+
+<h3>3.6 Showcase / Portfolio CMS</h3>
+
+<h4>3.6.1 Static-site generators with Markdown front-matter</h4>
+
+<table>
+<thead><tr><th>Tool</th><th>Stack</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><strong>Docusaurus</strong></td><td>React (Meta)</td><td>Mature, versioning by folder, huge plugin ecosystem. Tied to Infima CSS — hard to integrate Tailwind. (<a href="https://distr.sh/blog/distr-docs/">Distr: switched from Docusaurus to Starlight</a>)</td></tr>
+<tr><td><strong>Astro Starlight</strong></td><td>Astro</td><td>25% of JS devs use Astro per State of JS. Perfect Lighthouse scores, minimal JS, Tailwind via one-line CLI. No built-in versioning. Used by docs.astro.build, Cloudflare, Arcjet, Tinybird.</td></tr>
+<tr><td><strong>Nextra</strong></td><td>Next.js</td><td>Tight Next.js integration, fully customizable as a Next app. Arcjet called it "too inflexible to customize" but that's relative — its strength is being a Next.js app.</td></tr>
+<tr><td><strong>MkDocs Material</strong></td><td>Python</td><td>Excellent for pure docs; weaker for catalog-shaped pages.</td></tr>
+<tr><td><strong>Fumadocs</strong></td><td>Next.js</td><td>Newer, modern, less mature than Nextra.</td></tr>
+</tbody>
+</table>
+
+<p><strong>Fit verdict.</strong> Excellent for <strong>Phase 1</strong>. Each marketplace entry becomes a Markdown file with rich front-matter (title, type, status, owner, tags, screenshots, links). Faceted browsing requires custom React/Astro components but is straightforward (~1 week of work). Limitations appear at Phase 2: ratings, submission workflows, and analytics require a separate backend; you essentially evolve into option 3.6.2.</p>
+
+<h4>3.6.2 Headless CMS + custom frontend</h4>
+
+<table>
+<thead><tr><th>CMS</th><th>Self-hostable?</th><th>Stack</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><strong>Strapi v5</strong></td><td>Yes</td><td>Node.js / TS</td><td>~70K stars, biggest community, largest plugin marketplace. Advanced workflow/RBAC features are <strong>paid</strong>. Per-seat licensing for essential plugins is a hidden cost. (<a href="https://elmapicms.com/blog/payload-strapi-directus-which-one-2026">Strapi vs alternatives 2026</a>)</td></tr>
+<tr><td><strong>Payload CMS v3</strong></td><td>Yes</td><td>TypeScript / Next.js</td><td>TypeScript-first, code-defined schemas, "app + CMS in one repo." MIT license. Granular field-level permissions. Tight Next.js native integration (literally runs <em>inside</em> a Next.js app). Best fit for the team's stack.</td></tr>
+<tr><td><strong>Directus</strong></td><td>Yes</td><td>Node.js (DB-first)</td><td>Wraps an existing SQL DB. Best when SQL is already source of truth. 500+ extensions. Editorial polish weaker than Payload/Sanity.</td></tr>
+<tr><td><strong>Sanity</strong></td><td><strong>No</strong> (cloud-only backend)</td><td>TS Studio + GROQ</td><td>Studio is OSS but the database/API is SaaS. <strong>Disqualifies for self-host requirement.</strong> $15/seat/mo Growth tier.</td></tr>
+<tr><td><strong>Contentful</strong></td><td>No</td><td>SaaS</td><td>Commercial, expensive at scale.</td></tr>
+</tbody>
+</table>
+
+<p><strong>Fit verdict.</strong> Headless CMS gives you the <em>non-code-artifact friendly</em> schema (anything you can model as a content type works) plus a built-in admin UI for editorial review, while the frontend stays bespoke for marketing-grade item pages. <strong>Payload CMS is the natural choice for a TypeScript / Next.js team.</strong></p>
+
+<h3>3.7 Wiki / Knowledge-Base Hybrids</h3>
+
+<table>
+<thead><tr><th>Tool</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><strong>Confluence</strong></td><td>Ubiquitous in enterprises, but search is poor and structured catalog is weak.</td></tr>
+<tr><td><strong>Notion</strong></td><td>Excellent UX, weak self-host, exfiltration concerns for some orgs.</td></tr>
+<tr><td><strong>Outline</strong></td><td>OSS, MIT, Slack-friendly. Wiki-shaped, not catalog-shaped.</td></tr>
+<tr><td><strong>BookStack</strong></td><td>OSS, simple wiki.</td></tr>
+</tbody>
+</table>
+
+<p><strong>Fit verdict.</strong> Acceptable as a <em>zero-effort</em> fallback (just make a Confluence space). Fails on faceted search, structured catalog, ratings, lifecycle states, and any "advertising" polish. Use only if the appetite for a real build is zero.</p>
+
+<h3>3.8 DIY Custom Build (Next.js / Remix / Nuxt + DB + Search)</h3>
+
+<table>
+<thead><tr><th>Component</th><th>Candidate</th></tr></thead>
+<tbody>
+<tr><td><strong>Framework</strong></td><td>Next.js 15 (App Router) — team stack, deploys natively on Azure Web Apps</td></tr>
+<tr><td><strong>DB</strong></td><td>PostgreSQL (Azure Database for PostgreSQL Flexible Server)</td></tr>
+<tr><td><strong>Auth</strong></td><td>Auth.js v5 with <code>microsoft-entra-id</code> provider (<a href="https://authjs.dev/getting-started/providers/microsoft-entra-id">Auth.js Entra docs</a>)</td></tr>
+<tr><td><strong>Search</strong></td><td>Meilisearch (MIT, simpler ergonomics, ~512MB RAM) or Typesense (GPLv3, in-memory, faster) (<a href="https://ossalt.com/blog/meilisearch-vs-typesense-vs-elasticsearch-search-2026">Meilisearch vs Typesense 2026</a>)</td></tr>
+<tr><td><strong>Storage</strong></td><td>Azure Blob Storage for screenshots / videos / PDFs</td></tr>
+<tr><td><strong>CMS layer</strong></td><td>Payload CMS embedded in the same Next.js app (or omitted, with hand-rolled forms)</td></tr>
+</tbody>
+</table>
+
+<p>This is essentially a controlled superset of options 3.6.1 and 3.6.2.</p>
+
+<hr>
+
+<h2 id="comparison-matrix">4. Comparison Matrix</h2>
+
+<p>Legend: <strong>++</strong> strong fit · <strong>+</strong> acceptable · <strong>~</strong> neutral / partial · <strong>-</strong> weak · <strong>--</strong> poor fit · <strong>n/a</strong> not applicable</p>
+
+<table>
+<thead><tr><th>Criterion</th><th>Backstage (OSS)</th><th>Cortex / Port / OpsLevel</th><th>Artifactory / Nexus</th><th>Postman / Stoplight</th><th>Sharetribe (OSS)</th><th>VS-Code-style custom</th><th>Astro Starlight (Git-driven)</th><th>Docusaurus</th><th><strong>Payload + Next.js</strong></th><th>Notion / Confluence</th></tr></thead>
+<tbody>
+<tr><td>Heterogeneous artifact types</td><td>-</td><td>-</td><td>--</td><td>--</td><td>+</td><td>++</td><td>++</td><td>++</td><td><strong>++</strong></td><td>+</td></tr>
+<tr><td>Showcase / advertising quality</td><td>-</td><td>~</td><td>--</td><td>+</td><td>+</td><td>++</td><td>+</td><td>+</td><td><strong>++</strong></td><td>--</td></tr>
+<tr><td>Faceted search &amp; filters</td><td>+</td><td>++</td><td>~</td><td>+</td><td>+</td><td>requires build</td><td>requires build</td><td>+</td><td><strong>++ (via Meilisearch)</strong></td><td>-</td></tr>
+<tr><td>Submission / curation workflow</td><td>++ (PR-driven YAML)</td><td>++</td><td>+ (uploads)</td><td>+</td><td>+</td><td>requires build</td><td>++ (Git PR)</td><td>+ (Git PR)</td><td><strong>++ (admin UI + Git option)</strong></td><td>~</td></tr>
+<tr><td>Self-host / on-prem</td><td>++</td><td>-- (SaaS only)</td><td>++</td><td>mixed</td><td>++</td><td>++</td><td>++</td><td>++</td><td><strong>++</strong></td><td>mixed</td></tr>
+<tr><td>Open source / cost &lt;200 users</td><td>Free (heavy ops cost)</td><td>$30–$69/user/mo = $6K–$14K/mo</td><td>Free OSS / paid</td><td>Mixed</td><td>Free OSS</td><td>Free OSS</td><td>Free OSS</td><td>Free OSS</td><td><strong>Free OSS (MIT)</strong></td><td>Free–paid</td></tr>
+<tr><td>Extensibility (custom fields, plugins)</td><td>++</td><td>+</td><td>-</td><td>+</td><td>+</td><td>++</td><td>+</td><td>+</td><td><strong>++</strong></td><td>-</td></tr>
+<tr><td>Deploy &amp; maintain effort</td><td>High</td><td>Low (SaaS)</td><td>Medium</td><td>Low</td><td>Medium</td><td>Medium</td><td><strong>Very low</strong></td><td>Low</td><td><strong>Medium</strong></td><td>Very low</td></tr>
+<tr><td>GitHub / Azure DevOps / Entra ID integration</td><td>++</td><td>++</td><td>+</td><td>+</td><td>~</td><td>as-built</td><td>as-built</td><td>as-built</td><td><strong>++ (Auth.js Entra provider)</strong></td><td>+</td></tr>
+<tr><td>Suitability for non-code artifacts</td><td>--</td><td>--</td><td>--</td><td>--</td><td>+</td><td>++</td><td>++</td><td>++</td><td><strong>++</strong></td><td>+</td></tr>
+<tr><td>TypeScript-stack alignment</td><td>+ (TS but heavy)</td><td>n/a</td><td>n/a</td><td>n/a</td><td>- (Ruby)</td><td>++</td><td>+ (Astro)</td><td>+ (React)</td><td><strong>++</strong></td><td>n/a</td></tr>
+<tr><td>Long-term viability</td><td>++</td><td>++</td><td>++</td><td>++</td><td>+</td><td>depends on team</td><td>++</td><td>++</td><td><strong>++</strong></td><td>++</td></tr>
+</tbody>
+</table>
+
+<p>The matrix shows <strong>Payload + Next.js</strong> leading on showcase-shaped criteria and tying on operational criteria. <strong>Astro Starlight</strong> is the lightest credible alternative and the strongest <em>Phase-1-only</em> option. Backstage/IDPs lead on ops criteria the request <em>did not ask for</em>.</p>
+
+<hr>
+
+<h2 id="finalists-deep-dive">5. Finalists Deep-Dive</h2>
+
+<h3>5.1 Finalist A — Custom Next.js + Payload CMS (recommended)</h3>
+
+<h4>User-facing experience sketch</h4>
+<ul>
+  <li><strong>Homepage</strong>: Hero banner ("What our team has built"); curated "Featured this month"; "Recently published"; category tiles (Apps, CLI Tools, Libraries, Architectures, Design Docs, Prompts, Agents); top-tags cloud; search box.</li>
+  <li><strong>Browse / search page</strong>: Faceted left rail (Type, Status, Owner team, Tags, Year). Card grid: hero image, title, one-line pitch, status badge, owner team. Sort by Popular / Recent / Alphabetical.</li>
+  <li><strong>Item page</strong>: Hero image or embedded video. Title + one-line pitch. Status badge (Experimental / Beta / Production / Deprecated). Sidebar: Owner team, Contact, Repository link, Docs link, Version, License. Main body: long-form Markdown (rendered from artifact's own README or curated). "How to use" code blocks. Screenshots gallery. Related items. Ratings (thumbs up + comment thread). "Edit on GitHub" link.</li>
+  <li><strong>Submit flow</strong>: SSO sign-in → "Submit artifact" form (or "Connect a repo with <code>marketplace.yaml</code>") → admin review queue → published. Self-service edits to your own team's entries.</li>
+  <li><strong>Admin</strong>: Payload admin UI for editorial review, status changes, featured items, taxonomy management.</li>
+</ul>
+
+<h4>Data model sketch</h4>
+<p>A single <code>Artifact</code> collection with a discriminator field. Suggested fields:</p>
+
+<table>
+<thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>slug</code></td><td>string (unique)</td><td>URL identifier</td></tr>
+<tr><td><code>title</code></td><td>string</td><td></td></tr>
+<tr><td><code>pitch</code></td><td>string (≤140 chars)</td><td>One-line elevator pitch</td></tr>
+<tr><td><code>type</code></td><td>enum</td><td><code>app</code> / <code>cli-tool</code> / <code>library</code> / <code>template</code> / <code>architecture</code> / <code>design-doc</code> / <code>prompt</code> / <code>agent</code> / <code>platform</code></td></tr>
+<tr><td><code>status</code></td><td>enum</td><td><code>experimental</code> / <code>beta</code> / <code>production</code> / <code>deprecated</code></td></tr>
+<tr><td><code>ownerTeam</code></td><td>relation → <code>Team</code></td><td></td></tr>
+<tr><td><code>contacts</code></td><td>array of <code>User</code> refs</td><td></td></tr>
+<tr><td><code>tags</code></td><td>array of strings</td><td>Free-form, faceted</td></tr>
+<tr><td><code>categories</code></td><td>array of relation → <code>Category</code></td><td>Curated taxonomy</td></tr>
+<tr><td><code>description</code></td><td>rich text / Markdown</td><td></td></tr>
+<tr><td><code>usageInstructions</code></td><td>rich text / Markdown</td><td></td></tr>
+<tr><td><code>heroImage</code></td><td>media (Azure Blob)</td><td></td></tr>
+<tr><td><code>screenshots</code></td><td>array of media</td><td></td></tr>
+<tr><td><code>video</code></td><td>media or URL</td><td>Optional</td></tr>
+<tr><td><code>repositoryUrl</code></td><td>URL</td><td></td></tr>
+<tr><td><code>documentationUrl</code></td><td>URL</td><td></td></tr>
+<tr><td><code>liveDemoUrl</code></td><td>URL</td><td>Optional</td></tr>
+<tr><td><code>downloadUrl</code></td><td>URL or media</td><td>Optional (registry link or attached doc)</td></tr>
+<tr><td><code>version</code></td><td>string</td><td>Latest version</td></tr>
+<tr><td><code>versionHistory</code></td><td>array of <code>{version, date, changeNotes}</code></td><td></td></tr>
+<tr><td><code>license</code></td><td>string</td><td></td></tr>
+<tr><td><code>dependencies</code></td><td>array of relation → <code>Artifact</code></td><td>Cross-link related items</td></tr>
+<tr><td><code>ratings</code></td><td>virtual / aggregate</td><td></td></tr>
+<tr><td><code>analytics</code></td><td>virtual / aggregate</td><td>Views, link clicks</td></tr>
+<tr><td><code>publishedAt</code></td><td>date</td><td></td></tr>
+<tr><td><code>deprecatedAt</code></td><td>date (nullable)</td><td></td></tr>
+</tbody>
+</table>
+
+<p>Auxiliary collections: <code>Team</code>, <code>User</code>, <code>Category</code>, <code>Rating</code>, <code>Comment</code>, <code>SubmissionRequest</code> (review queue).</p>
+
+<h4>Effort &amp; cost</h4>
+<ul>
+  <li><strong>Phase 1 setup</strong>: ~2–4 weeks for one engineer (scaffold Next.js + Payload, Entra ID auth, basic schema, browse + item pages, admin UI, seed ~10 items).</li>
+  <li><strong>Phase 2 enhancements</strong>: ~4–8 weeks (Meilisearch integration, ratings, analytics dashboard, GitHub-driven <code>marketplace.yaml</code> sync, lifecycle transitions).</li>
+  <li><strong>Ongoing</strong>: ~0.25 FTE for content curation + minor feature work.</li>
+  <li><strong>Hosting cost (Azure, ~200 users)</strong>: Web App B2/S1 (~$55/mo) + PostgreSQL Flexible Server B1ms (~$30/mo) + Blob Storage (~$5/mo) + Meilisearch on App Service B1 (~$55/mo) ≈ <strong>$150/mo</strong>. Materially lower than any commercial IDP at this seat count.</li>
+</ul>
+
+<h4>Risks / gotchas</h4>
+<ul>
+  <li><strong>Payload v3 is Next.js-native but young.</strong> Major versions still moving fast. Pin carefully and read release notes before upgrades.</li>
+  <li><strong>Content quality is the real bottleneck.</strong> Tooling cannot force engineers to write good descriptions or take good screenshots. A clear submission template + curation gate is mandatory.</li>
+  <li><strong>Faceted search at scale</strong>: Meilisearch is single-node only — fine for &lt;1M docs, watch if you ingest external feeds.</li>
+  <li><strong>Lock-in to a custom build</strong> — bus factor. Mitigate with thorough README, ADRs, and conventional Next.js patterns rather than exotic ones.</li>
+</ul>
+
+<h3>5.2 Finalist B — Astro Starlight + Git-driven submissions (runner-up)</h3>
+
+<h4>User-facing experience sketch</h4>
+<ul>
+  <li>Each artifact is a Markdown file in a Git repo, with rich front-matter (<code>type</code>, <code>status</code>, <code>tags</code>, <code>ownerTeam</code>, screenshots paths, links).</li>
+  <li>A custom Astro <code>/browse</code> page renders a faceted grid using client-side filtering (Pagefind for search, or build-time JSON index).</li>
+  <li>Item pages render the Markdown plus a sidebar built from front-matter.</li>
+  <li>Submissions are PRs to the marketplace repo. CI validates front-matter against a JSON schema.</li>
+  <li>Status transitions (Experimental → Beta → Production) are PR edits.</li>
+</ul>
+
+<h4>Data model</h4>
+<p>Front-matter schema mirrors §5.1 but lives as YAML at the top of each <code>.mdx</code>. Validated by a <code>zod</code> schema in build pipeline.</p>
+
+<h4>Effort &amp; cost</h4>
+<ul>
+  <li><strong>Phase 1</strong>: ~1–2 weeks (Starlight scaffold, custom browse page, schema validation, Azure Static Web Apps deploy).</li>
+  <li><strong>Phase 2</strong>: Ratings / analytics / submission UI require building or wiring third-party widgets (e.g., Giscus for comments, Plausible for analytics, Algolia for search). At that point you're well on the way to reinventing 5.1.</li>
+  <li><strong>Hosting cost</strong>: Azure Static Web Apps Free tier likely sufficient. ~$0–$10/mo.</li>
+</ul>
+
+<h4>Risks / gotchas</h4>
+<ul>
+  <li><strong>Submission friction</strong>: Non-developers (PMs, executives) cannot easily submit or edit an entry — PR is the only way.</li>
+  <li><strong>No admin UI</strong> for moderation or featured-content rotation without rebuilds.</li>
+  <li><strong>Plateau</strong>: Ratings, analytics, dynamic submission forms force a backend eventually.</li>
+  <li><strong>Versioning</strong>: Not built-in to Starlight; tractable but requires manual structure.</li>
+</ul>
+
+<h3>5.3 Finalist C — Self-hosted Backstage with custom kinds</h3>
+
+<h4>Sketch</h4>
+<p>Extend the Backstage software catalog with custom kinds (<code>Architecture</code>, <code>DesignDoc</code>, <code>Prompt</code>, <code>Agent</code>) and use TechDocs for long-form. Build a custom marketplace landing-page plugin on top. Authenticate via Entra ID provider.</p>
+
+<h4>Effort</h4>
+<ul>
+  <li><strong>Phase 1</strong>: 4–8 weeks to stand up Backstage, custom auth, custom kinds, custom landing page. Substantially more than 5.1.</li>
+  <li><strong>Ongoing</strong>: Backstage release cadence is fast; expect ~1 day/week to keep up.</li>
+</ul>
+
+<h4>Risks</h4>
+<ul>
+  <li><strong>Wrong tool for the job</strong>: Backstage's UI ergonomics are service-catalog-shaped (tabs for CI, deployments, on-call) and look empty/confusing on design docs. Customizing them away erases most of what Backstage gives you for free.</li>
+  <li><strong>High maintenance</strong> (<a href="https://roadie.io/backstage-spotify/">Roadie estimates ~$300K–$1M/yr for an internal team</a>). Outsized cost for showcase-shaped value.</li>
+  <li><strong>Adoption risk</strong>: Spotify itself reports &lt;10% adoption stalls externally — exactly because non-engineers find it inscrutable.</li>
+</ul>
+
+<p>Included as a finalist only because it is the most-cited "default" answer and we want to explicitly call out why we <em>don't</em> recommend it.</p>
+
+<hr>
+
+<h2 id="recommendation">6. Recommendation</h2>
+
+<h3>Primary: Next.js + Payload CMS, Azure-native (Finalist A)</h3>
+
+<h4>Why this over the alternatives</h4>
+<ol>
+  <li><strong>It is the only candidate that is showcase-shaped first.</strong> Every IDP and registry forces a service- or package-shaped data model that wars against design docs, prompts, and architectures.</li>
+  <li><strong>It is native to the team's stack.</strong> TypeScript end-to-end, Next.js as the runtime, Payload as the headless CMS — same tooling the team already uses on the coding platform.</li>
+  <li><strong>It is genuinely self-hostable on Azure</strong> with first-class Entra ID SSO via Auth.js, Azure Blob for media, Azure Database for PostgreSQL, and Azure Web Apps for runtime — all infrastructure the team is already operating.</li>
+  <li><strong>The Phase-1 cost is bounded</strong> (2–4 weeks, ~$150/mo hosting) and the ceiling is high (you can absorb ratings, analytics, search, lifecycle without re-platforming).</li>
+  <li><strong>It does not lock you into a vendor's data model.</strong> Payload's schema is yours; the artifact taxonomy is yours; the UI is yours.</li>
+  <li><strong>It does not pay for capabilities you don't need.</strong> Cortex at $65–$69/user/month for 200 users is ~$13K/month — for ops features that aren't the goal.</li>
+</ol>
+
+<h4>Conditions under which this recommendation would change</h4>
+<ul>
+  <li>If the team has zero appetite for owning a custom Next.js app → drop to Finalist B (Astro Starlight, Git-driven). Defer ratings/analytics indefinitely.</li>
+  <li>If the <em>primary</em> goal silently shifts from "advertise" to "track service ownership, SLOs, and golden paths" → reconsider Backstage or a managed IDP. The two goals are different enough that one app cannot do both well.</li>
+  <li>If the org standardizes on Confluence and adoption inertia is overwhelming → use a Confluence space with a structured template as Phase 0, then plan a migration.</li>
+</ul>
+
+<h3>Runner-up: Astro Starlight with Git-driven submissions (Finalist B)</h3>
+
+<p>Choose this if the team wants a <strong>fast win in &lt;2 weeks</strong> and is comfortable accepting that ratings, analytics, and self-service editing for non-developers will need a separate backend later. It's an excellent Phase-1-only deployment and the content is forward-portable (Markdown front-matter trivially imports into Payload later).</p>
+
+<h3>Explicitly not recommended</h3>
+<ul>
+  <li><strong>Backstage / Port / Cortex / OpsLevel</strong> — wrong shape for the use case; the catalog model fights non-code artifacts; the cost/effort ratio is poor for a showcase.</li>
+  <li><strong>Sharetribe / CS-Cart / Mirakl</strong> — built for commercial transactions; ~80% of surface area is dead weight; Sharetribe is also Ruby on Rails which fights the TypeScript preference.</li>
+  <li><strong>Sanity</strong> — fails the self-host requirement (cloud-only backend).</li>
+  <li><strong>Confluence / Notion as the primary surface</strong> — fails on faceted search, structured catalog, and showcase polish.</li>
+</ul>
+
+<hr>
+
+<h2 id="phased-rollout">7. Phased Rollout Sketch</h2>
+
+<h3>Phase 1 — MVP (2–4 weeks)</h3>
+<p><strong>Goal:</strong> A working marketplace with ~10–20 seeded artifacts that the team can demo to stakeholders.</p>
+<ul>
+  <li>Scaffold Next.js 15 (App Router) + Payload v3 in one repo</li>
+  <li>Entra ID SSO via Auth.js v5 (<code>microsoft-entra-id</code> provider)</li>
+  <li>PostgreSQL on Azure (Payload data store)</li>
+  <li>Azure Blob for media uploads</li>
+  <li>Schema: <code>Artifact</code>, <code>Team</code>, <code>Category</code>, <code>User</code> (per §5.1 data model)</li>
+  <li>Browse page with basic filters (type, status, tag) and full-text search via Postgres <code>tsvector</code> (defer Meilisearch)</li>
+  <li>Item page with hero/screenshots/Markdown body/sidebar</li>
+  <li>Submission via Payload admin UI for trusted authors</li>
+  <li>Deploy to Azure Web Apps (App Service B2 + Postgres Flexible B1ms)</li>
+  <li>Seed with 10–20 real artifacts from the team's portfolio</li>
+</ul>
+<p><strong>Exit criteria:</strong> Stakeholders can browse, search, and read 10+ entries; authors can submit via the admin UI; SSO works.</p>
+
+<h3>Phase 2 — Enhancement (1–2 months)</h3>
+<p><strong>Goal:</strong> A real showcase, not just a demo.</p>
+<ul>
+  <li>Swap full-text search for <strong>Meilisearch</strong> (faceted, typo-tolerant, fast). Deploy as a second App Service container.</li>
+  <li><strong>Ratings</strong> (thumbs-up + optional comment), comment moderation queue</li>
+  <li><strong>Analytics</strong> (views per artifact, link clicks; surface to owners)</li>
+  <li><strong><code>marketplace.yaml</code> ingestion</strong>: a GitHub Action in each artifact's repo pushes/updates an entry via a Payload API token, so the artifact owns its metadata.</li>
+  <li><strong>Lifecycle workflow</strong>: status transitions (Experimental → Beta → Production → Deprecated) require a comment; deprecated items get a banner and move to a separate "Archive" section.</li>
+  <li><strong>Submission self-service</strong>: non-Payload-admin authors get a curated form (Next.js page) that creates a draft <code>Artifact</code> for admin approval.</li>
+  <li><strong>Featured / Editor's Pick</strong> rotation, manually curated.</li>
+</ul>
+<p><strong>Exit criteria:</strong> Authors can self-publish from their repos; visitors get a polished, search-driven experience; deprecations are visible.</p>
+
+<h3>Phase 3 — Maturity (3+ months, opportunistic)</h3>
+<ul>
+  <li><strong>Governance</strong>: scheduled reviews of stale entries (&gt;12 months without an update), auto-flag for owner attention</li>
+  <li><strong>Automation</strong>: badges (status, last-updated, license) auto-rendered from <code>marketplace.yaml</code>; broken-link checker</li>
+  <li><strong>Cross-linking</strong>: dependency graph between artifacts; "what uses this library"</li>
+  <li><strong>RSS / digest emails</strong>: weekly digest of new/updated artifacts to subscribers</li>
+  <li><strong>API</strong>: read-only public REST/GraphQL feed so other internal tools can consume the catalog</li>
+  <li><strong>Multi-channel publishing</strong>: optionally surface the catalog inside the company's existing Confluence/Teams via embeds</li>
+  <li><strong>Advanced metrics</strong>: time-to-first-use, repeat-visit rate, executive dashboard</li>
+</ul>
+
+<hr>
+
+<h2 id="open-questions">8. Open Questions / Decisions Required Before Committing</h2>
+
+<ol>
+  <li><strong>Who curates?</strong> Is there a dedicated curator role (or rotating duty), or does each team self-publish with minimal gate? — Drives whether the submission workflow needs heavy admin tooling or stays light.</li>
+  <li><strong>What's the relationship to existing systems?</strong> Are there already a Confluence space, a Backstage instance, or an Azure DevOps wiki holding this content? — Drives whether Phase 1 needs an import pipeline.</li>
+  <li><strong>Single-tenant or multi-tenant Entra ID?</strong> A purely-internal portal is single-tenant; if external partners ever need access, plan for multi-tenant up front.</li>
+  <li><strong>How many artifacts do we expect?</strong> 50? 500? 5,000? — Drives whether Meilisearch is needed in Phase 1 vs. deferred.</li>
+  <li><strong>Is ratings/comments politically acceptable?</strong> Some orgs prefer thumbs-up-only or no public ratings on internal tools to avoid blame culture. Confirm before building.</li>
+  <li><strong>What's the canonical source of metadata</strong> — the marketplace itself, or each artifact's own repo (<code>marketplace.yaml</code>)? — Recommendation: the repo, with the marketplace mirroring. Confirm.</li>
+  <li><strong>What lifecycle policy applies to deprecated items?</strong> Keep visible forever, hide after 90 days, archive to a separate URL? — Drives schema and UI.</li>
+  <li><strong>What analytics depth is acceptable per privacy/compliance policies?</strong> — Drives whether to use Plausible (privacy-first), Application Insights, or something else.</li>
+  <li><strong>Bus-factor mitigation</strong>: who owns the marketplace itself after the original author moves on? — Worth answering before building, not after.</li>
+</ol>
+
+<hr>
+
+<h2 id="technical-research">9. Technical Research Guidance</h2>
+
+<p>Before moving from this investigation into a concrete implementation plan, deeper research is warranted on the following topics — each is either new to the project, fast-moving, or has implementation details that materially affect Phase 1 scope.</p>
+
+<p><strong>Research needed: Yes.</strong></p>
+
+<h3>Topic 1: Payload CMS v3 + Next.js 15 App Router integration</h3>
+<ul>
+  <li><strong>Why:</strong> Payload v3 changed substantially from v2 (now runs <em>inside</em> the Next.js app rather than as a separate Express server). The recommendation's effort estimate depends on Payload v3's specific patterns for collections, access control, and admin customization.</li>
+  <li><strong>Focus:</strong> v3 install pattern in an existing Next.js 15 app; collections schema in TypeScript; field-level access control mapped to Entra ID groups; admin UI extensibility for custom artifact dashboards; PostgreSQL adapter configuration on Azure.</li>
+  <li><strong>Depth:</strong> Intermediate</li>
+  <li><strong>Relevance:</strong> Directly drives the Phase-1 backend scaffold.</li>
+</ul>
+
+<h3>Topic 2: Auth.js v5 with Microsoft Entra ID in App Router</h3>
+<ul>
+  <li><strong>Why:</strong> Auth.js v5 is recent and the v4 → v5 migration changed import paths and the session model. Multi-tenant vs. single-tenant config also has gotchas.</li>
+  <li><strong>Focus:</strong> App Router server-actions auth pattern; the <code>microsoft-entra-id</code> provider config; JWT vs. database sessions trade-off for a low-traffic internal app; carrying the Entra access token to call Microsoft Graph for profile/photo enrichment; middleware-based route protection.</li>
+  <li><strong>Depth:</strong> Intermediate</li>
+  <li><strong>Relevance:</strong> Required for Phase 1 SSO.</li>
+</ul>
+
+<h3>Topic 3: Meilisearch deployment &amp; schema design on Azure</h3>
+<ul>
+  <li><strong>Why:</strong> Meilisearch is recommended for Phase 2; faceted search schema design (filterable vs. searchable vs. sortable attributes) and Azure deployment patterns (container on App Service vs. Container Apps vs. AKS) need concrete answers before committing.</li>
+  <li><strong>Focus:</strong> Index schema for <code>Artifact</code> with <code>type</code>, <code>status</code>, <code>tags</code>, <code>ownerTeam</code> as filterable facets; deployment as a container on Azure App Service for Containers; persistent volume for the LMDB store; auth (master key vs. tenant tokens); Postgres → Meilisearch sync pattern (LISTEN/NOTIFY vs. polling).</li>
+  <li><strong>Depth:</strong> Intermediate</li>
+  <li><strong>Relevance:</strong> Drives Phase 2.</li>
+</ul>
+
+<h3>Topic 4: Manifest-file ingestion pattern (<code>marketplace.yaml</code>)</h3>
+<ul>
+  <li><strong>Why:</strong> The recommendation assumes each artifact's repo owns its metadata via a manifest; Phase 2 ingests it. The exact pattern (GitHub Action push vs. marketplace pull via Azure DevOps API) affects scope.</li>
+  <li><strong>Focus:</strong> YAML schema design; GitHub Action that POSTs to a Payload API endpoint on push; idempotency (treat as upsert by <code>slug</code>); secret management for the push token; failure UX when validation fails; Azure DevOps equivalent if those repos live there.</li>
+  <li><strong>Depth:</strong> Overview</li>
+  <li><strong>Relevance:</strong> Phase 2 feature; defers but informs Phase 1 schema decisions.</li>
+</ul>
+
+<h3>Topic 5: Azure Blob Storage as Payload's media adapter</h3>
+<ul>
+  <li><strong>Why:</strong> Default Payload media handling writes to local disk, which doesn't survive App Service restarts. Need to confirm the recommended Azure Blob adapter, signed URLs for private media, and image-resize pipeline.</li>
+  <li><strong>Focus:</strong> <code>@payloadcms/storage-azure</code> (or community adapter) config; container vs. account-level keys; signed-URL TTL; resize via Sharp at upload-time vs. via Azure Front Door image rules.</li>
+  <li><strong>Depth:</strong> Overview</li>
+  <li><strong>Relevance:</strong> Phase 1 — needed before first screenshot upload works in production.</li>
+</ul>
+
+<p>Topics <strong>not requiring</strong> further research (already well-understood by the team or sufficiently covered above): Next.js basics, PostgreSQL on Azure, Entra ID app registration mechanics, general TypeScript patterns, Markdown rendering.</p>
+
+<hr>
+
+<h2 id="references">10. References</h2>
+
+<table>
+<thead><tr><th>#</th><th>Source</th><th>URL</th><th>What was learned</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Backstage official</td><td><a href="https://backstage.io/">https://backstage.io/</a></td><td>OSS framework; catalog/templates/TechDocs/search pillars</td></tr>
+<tr><td>2</td><td>Roadie — Backstage Ultimate Guide 2026</td><td><a href="https://roadie.io/backstage-spotify/">https://roadie.io/backstage-spotify/</a></td><td>3,400+ orgs use it; 89% IDP-framework market share; self-host build cost ~$1.05M first year for 300-dev org</td></tr>
+<tr><td>3</td><td>Port — ROI of Backstage</td><td><a href="https://www.port.io/blog/roi-spotify-backstage-internal-developer-portal">link</a></td><td>Adoption stalls &lt;10% in many orgs; service-catalog focus misses non-eng stakeholders</td></tr>
+<tr><td>4</td><td>OpsLevel — Port vs. Cortex</td><td><a href="https://www.opslevel.com/resources/port-vs-cortex-whats-the-best-internal-developer-portal">link</a></td><td>OpsLevel $39/user/mo, Port $30+/user/mo, Cortex $65–69/user/mo</td></tr>
+<tr><td>5</td><td>Encore — Platform Engineering Tools Compared</td><td><a href="https://encore.cloud/resources/platform-engineering-tools">link</a></td><td>Comparative summary of Backstage/Port/Cortex/OpsLevel</td></tr>
+<tr><td>6</td><td>Tasrie IT — Port vs Backstage vs Cortex 2026</td><td><a href="https://tasrieit.com/blog/port-vs-backstage-vs-cortex-developer-portal-comparison-2026">link</a></td><td>Implementation timelines: Port 3–6 months; volume discount norms</td></tr>
+<tr><td>7</td><td>Roadie — Kinds and Types in Backstage</td><td><a href="https://roadie.io/blog/kinds-and-types-in-backstage/">link</a></td><td>Custom Backstage kinds create governance/search problems</td></tr>
+<tr><td>8</td><td>Backstage plugin directory</td><td><a href="https://backstage.io/plugins/">link</a></td><td>Plugin ecosystem; entity-switch pattern for plugin/kind binding</td></tr>
+<tr><td>9</td><td>LogRocket — Starlight vs Docusaurus</td><td><a href="https://blog.logrocket.com/starlight-vs-docusaurus-building-documentation/">link</a></td><td>Starlight perf advantages; Docusaurus versioning maturity</td></tr>
+<tr><td>10</td><td>Distr — switched from Docusaurus to Starlight</td><td><a href="https://distr.sh/blog/distr-docs/">link</a></td><td>Docusaurus/Infima/React update friction; Starlight Tailwind-friendly</td></tr>
+<tr><td>11</td><td>Astro Starlight versioning discussion</td><td><a href="https://github.com/withastro/starlight/discussions/957">link</a></td><td>Starlight has no built-in versioning</td></tr>
+<tr><td>12</td><td>ElmapiCMS — Payload vs Strapi vs Directus 2026</td><td><a href="https://elmapicms.com/blog/payload-strapi-directus-which-one-2026">link</a></td><td>Self-hosting comparison; Strapi advanced-feature paywall; Payload TS-first</td></tr>
+<tr><td>13</td><td>FocusReactive — Open-Source CMS 2026</td><td><a href="https://focusreactive.com/blog/compare-open-source-cms-in-2026/">link</a></td><td>Sanity is cloud-only (DB) so fails self-host requirement</td></tr>
+<tr><td>14</td><td>DasRoot — Headless CMS Comparison 2026</td><td><a href="https://dasroot.net/posts/2026/01/headless-cms-comparison-strapi-directus-payload/">link</a></td><td>Strapi 70K+ stars; Payload MIT; Directus DB-first</td></tr>
+<tr><td>15</td><td>JetBrains Marketplace Approval Guidelines</td><td><a href="https://plugins.jetbrains.com/docs/marketplace/jetbrains-marketplace-approval-guidelines.html">link</a></td><td>Curated submission patterns: naming, screenshots, logos, descriptions</td></tr>
+<tr><td>16</td><td>JetBrains Custom Release Channels</td><td><a href="https://plugins.jetbrains.com/docs/marketplace/custom-release-channels.html">link</a></td><td>Release-channel pattern (stable / EAP / beta)</td></tr>
+<tr><td>17</td><td>JetBrains intellij-platform-plugin-template</td><td><a href="https://github.com/JetBrains/intellij-platform-plugin-template">link</a></td><td>CI/CD release automation; signing; auto changelog</td></tr>
+<tr><td>18</td><td>VS Code Marketplace</td><td><a href="https://marketplace.visualstudio.com/">link</a></td><td>Hero pages, screenshots, install counts, ratings as showcase pattern</td></tr>
+<tr><td>19</td><td>Meilisearch vs Typesense (OSSAlt 2026)</td><td><a href="https://ossalt.com/blog/meilisearch-vs-typesense-vs-elasticsearch-search-2026">link</a></td><td>RAM requirements, language coverage, MIT vs GPLv3</td></tr>
+<tr><td>20</td><td>Typesense vs Meilisearch comparison</td><td><a href="https://www.meilisearch.com/blog/meilisearch-vs-typesense">link</a></td><td>Faceting strategies, vector search support</td></tr>
+<tr><td>21</td><td>Sharetribe alternatives</td><td><a href="https://www.sharetribe.com/alternatives/">link</a></td><td>Sharetribe pricing $79–$239/mo; Ruby on Rails stack</td></tr>
+<tr><td>22</td><td>Sharetribe Go source-available</td><td><a href="https://www.sharetribe.com/balanced/sharetribe-go-becomes-source-available/">link</a></td><td>License nuances</td></tr>
+<tr><td>23</td><td>Auth.js — Microsoft Entra ID</td><td><a href="https://authjs.dev/getting-started/providers/microsoft-entra-id">link</a></td><td>Provider config; multi-tenant vs single-tenant issuer URLs</td></tr>
+<tr><td>24</td><td>NextAuth Azure AD provider (v4)</td><td><a href="https://next-auth.js.org/providers/azure-ad">link</a></td><td>Legacy v4 patterns for reference</td></tr>
+<tr><td>25</td><td>Next.js 14 + Entra ID starter</td><td><a href="https://github.com/matt-wigg/next-14-azure-auth">link</a></td><td>Entra ID + Microsoft Graph integration template</td></tr>
+<tr><td>26</td><td>DEV — Integrating Azure AD with NextAuth</td><td><a href="https://dev.to/sruthi_13/integrating-azure-ad-as-an-identity-provider-in-nextjs-with-nextauth-4e5b">link</a></td><td>JWT/session callback pattern for downstream API calls</td></tr>
+<tr><td>27</td><td>Port — Software Catalog guide</td><td><a href="https://www.port.io/guide/software-catalog">link</a></td><td>Catalog can hold ML models, K8s clusters, infra, vendors — but service-catalog framing</td></tr>
+<tr><td>28</td><td>TOGAF Architecture Content Framework</td><td><a href="https://pubs.opengroup.org/architecture/togaf9-doc/arch/chap31.html">link</a></td><td>Architecture-artifact taxonomy reference</td></tr>
+<tr><td>29</td><td>Cortex — What is an IDP</td><td><a href="https://www.cortex.io/post/what-is-an-internal-developer-portal">link</a></td><td>IDP definition and scope</td></tr>
+<tr><td>30</td><td>Digital API — 8 Backstage Alternatives 2026</td><td><a href="https://www.digitalapi.ai/blogs/top-backstage-alternatives-for-building-developer-portals">link</a></td><td>Backstage alternatives landscape</td></tr>
+</tbody>
+</table>
+
+<hr>
+
+<h2 id="original-request">11. Original Request (preserved for traceability)</h2>
+
+<p>The user requested a research-and-proposal document for an <strong>internal Application Marketplace</strong> to <em>collect, advertise, and publish</em> heterogeneous software artifacts (apps, CLI tools, platforms, reference architectures, design docs, libraries, templates, prompts, AI agents) to an internal audience (other dev teams, architects, PMs, executives).</p>
+
+<p>Primary goals (in order): Showcase → Discoverability → Onboarding → Lifecycle. Secondary: ratings, analytics, ownership, link-out to source.</p>
+
+<p>Constraints: TypeScript / Node / Next.js / React stack preferred; Azure hosting (Entra ID, Blob, Web Apps); strong preference for open source / self-hostable; <strong>must support non-code artifacts</strong> (architectures, designs, prompts).</p>
+
+<p>Required deliverable: comparative landscape of seven solution archetypes (IDPs, registries, API catalogs, app-store SaaS, plugin marketplaces as patterns, showcase CMS, wikis, DIY) → evaluate against ten criteria → identify 2–3 finalists with UX/data-model/effort/risk sketches → recommend one with runner-up → phased rollout (Phase 1 MVP 2–4 weeks, Phase 2 enhancement 1–2 months, Phase 3 maturity) → cite sources for major claims.</p>
+
+<p>This document is the response. No implementation work was performed.</p>
+
+</body>
+</html>
